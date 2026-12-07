@@ -9,6 +9,7 @@ import 'question_service.dart';
 QuestionService createQuestionService({required bool useMock}) {
   if (useMock) return MockQuestionService();
   return GroqQuestionService(
+    apiUrl: AppConfig.apiUrl,
     apiKey: AppConfig.groqApiKey,
     model: AppConfig.groqModel,
     history: QuestionHistory(),

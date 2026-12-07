@@ -139,4 +139,20 @@ void main() {
       expect(saved.last, qs.last.pergunta);
     },
   );
+
+  test('com API_URL vai para o backend, sem chave', () async {
+    final calls = <http.Request>[];
+    final s = GroqQuestionService(
+      apiUrl: 'https://api.exemplo.dev/',
+      model: 'm',
+      client: MockClient((req) async {
+        calls.add(req);
+        return http.Response(_ok(), 200);
+      }),
+      sleep: (_) async {},
+    );
+    expect(await s.fetchQuestions(), hasLength(11));
+    expect(calls.single.url.toString(), 'https://api.exemplo.dev/questions');
+    expect(calls.single.headers.containsKey('Authorization'), isFalse);
+  });
 }

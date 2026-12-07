@@ -7,12 +7,18 @@
 /// flutter run --dart-define=USE_MOCK_QUESTIONS=true
 /// ```
 ///
-/// ATENÇÃO: qualquer chave embutida no binário pode ser extraída. Serve para
-/// jogar entre amigos; não publique o app com a chave dentro.
+/// Produção: use só `API_URL` (o backend em `backend/` guarda a chave).
+/// `GROQ_API_KEY` é para desenvolvimento: qualquer chave embutida no
+/// binário pode ser extraída.
 class AppConfig {
   const AppConfig._();
 
-  /// Chave gratuita: https://console.groq.com/keys
+  /// Endereço do backend (Cloudflare Worker), ex.:
+  /// https://guessit-api.seu-usuario.workers.dev — tem prioridade sobre a
+  /// chave.
+  static const String apiUrl = String.fromEnvironment('API_URL');
+
+  /// Só para desenvolvimento. Chave gratuita: https://console.groq.com/keys
   static const String groqApiKey = String.fromEnvironment('GROQ_API_KEY');
 
   static const String groqModel = String.fromEnvironment(
@@ -25,5 +31,5 @@ class AppConfig {
     'USE_MOCK_QUESTIONS',
   );
 
-  static bool get hasRemoteConfig => groqApiKey.isNotEmpty;
+  static bool get hasRemoteConfig => apiUrl.isNotEmpty || groqApiKey.isNotEmpty;
 }

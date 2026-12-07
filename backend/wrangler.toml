@@ -1,0 +1,19 @@
+# Backend do GuessIt: guarda a chave da Groq longe do app.
+# Deploy: veja backend/README.md
+name = "guessit-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+GROQ_MODEL = "openai/gpt-oss-120b"
+CONTACT_EMAIL = ""
+
+# Limite por IP: no máximo 6 partidas por minuto (anti-abuso).
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 6, period = 60 }
+
+# Guarda os logs (inclui os reports de perguntas) para ver no painel.
+[observability]
+enabled = true

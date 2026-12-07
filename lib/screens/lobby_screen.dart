@@ -442,7 +442,7 @@ class _SettingsSheet extends StatelessWidget {
                 title: Text('🧪 Modo teste', style: AppText.title(18)),
                 subtitle: Text(
                   noKey
-                      ? 'Perguntas offline. Nenhuma chave de IA (GROQ_API_KEY) foi configurada; '
+                      ? 'Perguntas offline. Nenhum servidor de perguntas (API_URL) foi configurado; '
                             'desligue para ver o erro da API.'
                       : 'Perguntas offline, sem gastar a cota da IA.',
                   style: AppText.text(14, color: AppColors.textMuted),

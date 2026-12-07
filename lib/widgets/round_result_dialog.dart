@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/question.dart';
 import '../models/round_result.dart';
+import '../services/report_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../utils/number_format.dart';
@@ -140,6 +142,8 @@ class RoundResultDialog extends StatelessWidget {
                         const SizedBox(height: 10),
                         for (final e in sorted)
                           _GuessRow(entry: e, answer: q.resposta),
+                        const SizedBox(height: 6),
+                        _ReportLink(question: q),
                       ],
                     ),
                   ),
@@ -339,6 +343,87 @@ class _GuessRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Aviso de conteúdo gerado por IA + denúncia sem sair do app
+/// (política da Google Play para IA generativa).
+class _ReportLink extends StatefulWidget {
+  const _ReportLink({required this.question});
+  final Question question;
+
+  @override
+  State<_ReportLink> createState() => _ReportLinkState();
+}
+
+class _ReportLinkState extends State<_ReportLink> {
+  bool _sent = false;
+
+  Future<void> _report() async {
+    final reason = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('🚩 Reportar pergunta', style: AppText.title(20)),
+              const SizedBox(height: 4),
+              Text(
+                'O que há de errado com ela?',
+                style: AppText.text(14, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 8),
+              for (final r in ReportService.reasons)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(r, style: AppText.text(16)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pop(r),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    setState(() => _sent = true);
+    await ReportService().report(widget.question, reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = AppText.text(12, color: AppColors.textMuted);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('🤖 Pergunta gerada por IA: pode conter erros.', style: muted),
+        if (_sent)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Text('Obrigado! Vamos revisar. 💜', style: muted),
+          )
+        else
+          TextButton(
+            onPressed: _report,
+            child: Text(
+              'Reportar',
+              style: AppText.text(
+                12,
+                color: AppColors.pink,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

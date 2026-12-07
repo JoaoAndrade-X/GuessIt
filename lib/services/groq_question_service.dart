@@ -12,12 +12,16 @@ import 'question_service.dart';
 /// Gera as perguntas com **uma única chamada** à Groq
 /// (API compatível com a da OpenAI), pedindo JSON.
 ///
+/// Com [apiUrl] (produção), o pedido vai para o backend do GuessIt, que
+/// guarda a chave; sem ele, vai direto à Groq com [apiKey] (desenvolvimento).
+///
 /// Erros temporários (5xx, timeout, rede, JSON ruim, limite por minuto)
 /// são repetidos com espera crescente.
 class GroqQuestionService implements QuestionService {
   GroqQuestionService({
-    required this.apiKey,
+    this.apiKey = '',
     required this.model,
+    this.apiUrl = '',
     http.Client? client,
     this.timeout = const Duration(seconds: 90),
     this.maxAttempts = 4,
@@ -31,6 +35,7 @@ class GroqQuestionService implements QuestionService {
 
   final String apiKey;
   final String model;
+  final String apiUrl;
   final Duration timeout;
   final int maxAttempts;
   final Duration retryBaseDelay;
@@ -39,9 +44,15 @@ class GroqQuestionService implements QuestionService {
   final Future<void> Function(Duration) _sleep;
   final Random _random;
 
-  static final _endpoint = Uri.parse(
+  static final _groqEndpoint = Uri.parse(
     'https://api.groq.com/openai/v1/chat/completions',
   );
+
+  bool get _useBackend => apiUrl.isNotEmpty;
+
+  Uri get _endpoint => _useBackend
+      ? Uri.parse('${apiUrl.replaceFirst(RegExp(r'/+$'), '')}/questions')
+      : _groqEndpoint;
 
   /// Margem para itens descartados (não inteiros, repetidos…).
   static const spareQuestions = 5;
@@ -54,10 +65,10 @@ class GroqQuestionService implements QuestionService {
     int count = 11,
     void Function(String status)? onStatus,
   }) async {
-    if (apiKey.isEmpty) {
+    if (!_useBackend && apiKey.isEmpty) {
       throw const QuestionServiceException(
-        'Chave da Groq não configurada.\n'
-        'Coloque GROQ_API_KEY no env.json ou ative o Modo teste.',
+        'Servidor de perguntas não configurado.\n'
+        'Coloque API_URL (ou GROQ_API_KEY) no env.json, ou ative o Modo teste.',
       );
     }
 
@@ -80,7 +91,7 @@ class GroqQuestionService implements QuestionService {
     });
     final headers = {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $apiKey',
+      if (!_useBackend) 'Authorization': 'Bearer $apiKey',
     };
 
     QuestionServiceException? lastError;

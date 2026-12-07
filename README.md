@@ -32,7 +32,8 @@ O ▶️ do Android Studio já passa `--dart-define-from-file=env.json`, pela co
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `GROQ_API_KEY` | vazio | Chave da Groq |
+| `API_URL` | vazio | Backend de produção. Tem prioridade sobre a chave. |
+| `GROQ_API_KEY` | vazio | Chave da Groq, só para desenvolvimento |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Modelo da Groq |
 | `USE_MOCK_QUESTIONS` | `false` | Liga o "Modo teste" por padrão |
 
@@ -52,6 +53,37 @@ Na tela inicial há o interruptor **Modo teste**. Ele já vem ligado quando nenh
 está configurada. Se a API falhar (sem rede, chave inválida, cota esgotada ou JSON
 inválido), a tela de erro oferece **Tentar novamente** ou **Jogar com perguntas de teste**.
 
+## Produção (Google Play)
+
+O app publicado **não leva chave nenhuma**: ele chama o backend em [`backend/`](backend/README.md)
+(Cloudflare Worker, grátis), que guarda a chave da Groq, limita abusos e serve a política
+de privacidade.
+
+1. Faça o deploy do backend (veja `backend/README.md`) e anote a URL.
+2. Crie `env.prod.json` na raiz, só com a URL:
+   ```json
+   { "API_URL": "https://guessit-api.SUA-CONTA.workers.dev" }
+   ```
+3. Aumente a versão em `pubspec.yaml` a cada envio (`1.0.0+1` → `1.0.1+2`; o número
+   depois do `+` precisa sempre subir).
+4. Gere o bundle:
+   ```bash
+   flutter build appbundle --release --dart-define-from-file=env.prod.json
+   ```
+   O arquivo sai em `build/app/outputs/bundle/release/app-release.aab`.
+
+**Assinatura:** `android/upload-keystore.jks` + `android/key.properties` (senha gerada
+aleatoriamente). Os dois ficam fora do git. **Faça backup** num lugar seguro, como um
+gerenciador de senhas: toda atualização do app precisa ser assinada com eles. Com o *Play App
+Signing* (padrão), a Google consegue trocar a chave de upload se ela for perdida, mas isso
+leva alguns dias.
+
+**Política de privacidade:** `https://guessit-api.SUA-CONTA.workers.dev/privacidade`.
+
+**Conteúdo gerado por IA:** a revelação de cada rodada mostra o aviso "Pergunta gerada por
+IA" e o botão **Reportar**, como exige a política da Play. As denúncias aparecem nos logs
+do Worker.
+
 ## Estrutura
 
 ```
@@ -62,7 +94,8 @@ lib/
   services/
     question_service.dart         # interface + exceção amigável
     question_prompt.dart          # prompt (temas, histórico) + validação do JSON
-    groq_question_service.dart    # chamada única à Groq (JSON) + novas tentativas
+    groq_question_service.dart    # chamada única (backend ou Groq direto) + novas tentativas
+    report_service.dart           # denúncia de pergunta
     question_history.dart         # perguntas recentes (não repetir)
     mock_question_service.dart    # perguntas offline
     question_service_factory.dart
