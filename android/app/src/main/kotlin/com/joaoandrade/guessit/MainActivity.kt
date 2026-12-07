@@ -1,4 +1,4 @@
-package com.guessit.guessit
+package com.joaoandrade.guessit
 
 import io.flutter.embedding.android.FlutterActivity
 

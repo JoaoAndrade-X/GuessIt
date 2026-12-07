@@ -1,46 +1,52 @@
 # GuessIt — Mais perto sem estourar
 
-Jogo de palpites numéricos *passa e joga* em Flutter. A cada partida, a Gemini API gera
-**11 perguntas em uma única chamada**: 10 rodadas e 1 pergunta reservada para desempate.
+Jogo de palpites numéricos *passa e joga* em Flutter. A cada partida, uma IA (Groq, gratuita)
+gera **11 perguntas em uma única chamada**: 10 rodadas e 1 pergunta reservada para desempate.
 
 ## Rodar
 
-```bash
-flutter pub get
+1. Crie uma chave gratuita em https://console.groq.com/keys.
+2. Crie um `env.json` na raiz do projeto (já está no `.gitignore`):
+   ```json
+   { "GROQ_API_KEY": "gsk_..." }
+   ```
+3. Rode:
+   ```bash
+   flutter pub get
+   flutter run --dart-define-from-file=env.json
 
-# Com a Gemini API
-flutter run --dart-define=GEMINI_API_KEY=SUA_CHAVE
+   # APK com a chave
+   flutter build apk --release --dart-define-from-file=env.json
 
-# Sem API (perguntas offline de teste, não gasta cota)
-flutter run --dart-define=USE_MOCK_QUESTIONS=true
+   # Sem API (perguntas offline de teste)
+   flutter run --dart-define=USE_MOCK_QUESTIONS=true
 
-# Testes da lógica
-flutter test
-```
+   # Testes
+   flutter test
+   ```
 
-A chave é gerada em https://aistudio.google.com/apikey.
+O ▶️ do Android Studio já passa `--dart-define-from-file=env.json`, pela configuração
+`main.dart` em `.idea/runConfigurations/`.
 
-### Configurações (`--dart-define`)
+### Configurações (`env.json` ou `--dart-define`)
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `GEMINI_API_KEY` | vazio | Chave da Gemini API |
-| `GEMINI_MODEL` | `gemini-flash-latest` | Modelo usado |
-| `GEMINI_PROXY_URL` | vazio | Endpoint do seu backend. Se definido, o app não envia chave nenhuma. |
+| `GROQ_API_KEY` | vazio | Chave da Groq |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Modelo da Groq |
 | `USE_MOCK_QUESTIONS` | `false` | Liga o "Modo teste" por padrão |
 
-Dá para guardar tudo num arquivo (`--dart-define-from-file=env.json`) e deixá-lo fora do git.
-
 > ⚠️ **Segurança:** uma chave passada via `--dart-define` fica dentro do binário e pode ser
-> extraída. Isso serve para desenvolvimento. Para distribuir o app, use `GEMINI_PROXY_URL`:
-> um backend seu que recebe o mesmo corpo do `generateContent`, adiciona a chave no
-> servidor e devolve a resposta do Gemini sem alterá-la.
+> extraída. Serve para jogar entre amigos, mas não publique o APK em lugar público.
 
-Quando o Gemini responde com erro temporário (5xx, como o 503 de sobrecarga), demora
-demais ou devolve JSON ruim, o app tenta de novo sozinho até 3 vezes, esperando mais a cada
-vez (cerca de 2s e depois 4s). Se o modelo principal continuar falhando ou ficar sem cota
-(429), ele passa para o modelo reserva `gemini-flash-lite-latest`. A tela de carregamento
-mostra essas novas tentativas.
+Quando a IA responde com erro temporário (5xx, limite por minuto, JSON ruim) ou demora
+demais, o app tenta de novo sozinho até 4 vezes, esperando mais a cada vez (cerca de 2s,
+4s e 8s, ou o tempo que a Groq pedir). A tela de carregamento mostra essas novas tentativas.
+
+Para as partidas não se repetirem, cada pergunta recebe um subtema e um tipo de número
+sorteados de uma lista grande. As últimas 120 perguntas ficam salvas no aparelho: as 50
+mais recentes vão no pedido como "não repita", e qualquer pergunta que volte repetida
+mesmo assim é descartada, assim como perguntas que trazem a resposta no enunciado.
 
 Na tela inicial há o interruptor **Modo teste**. Ele já vem ligado quando nenhuma chave
 está configurada. Se a API falhar (sem rede, chave inválida, cota esgotada ou JSON
@@ -55,7 +61,9 @@ lib/
   logic/scoring.dart              # regra pura: rodada e desempate (testada)
   services/
     question_service.dart         # interface + exceção amigável
-    gemini_question_service.dart  # chamada única com responseSchema JSON + parser
+    question_prompt.dart          # prompt (temas, histórico) + validação do JSON
+    groq_question_service.dart    # chamada única à Groq (JSON) + novas tentativas
+    question_history.dart         # perguntas recentes (não repetir)
     mock_question_service.dart    # perguntas offline
     question_service_factory.dart
     player_storage.dart           # shared_preferences
@@ -73,7 +81,7 @@ lib/
 
 - **Rotação:** na rodada `r` (contando a partir de 0), quem começa é o jogador `r % total`. Os
   outros seguem a ordem da lista do lobby, que pode ser reorganizada arrastando os nomes.
-- **Respostas e palpites inteiros:** o prompt instrui o Gemini a reformular perguntas cujo valor real
+- **Respostas e palpites inteiros:** o prompt instrui a IA a reformular perguntas cujo valor real
   seria decimal ("aproximadamente, em centímetros…"). O schema pede `INTEGER` e a chamada traz
   3 perguntas de reserva; itens com resposta decimal são descartados. O campo de palpite aceita
   só inteiros (`1500` ou `1.500`).

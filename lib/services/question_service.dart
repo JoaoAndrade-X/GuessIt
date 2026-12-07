@@ -1,6 +1,6 @@
 import '../models/question.dart';
 
-/// Fonte de perguntas. Implementações: [GeminiQuestionService] (real) e
+/// Fonte de perguntas. Implementações: [GroqQuestionService] (IA) e
 /// [MockQuestionService] (offline, para testes/desenvolvimento).
 abstract interface class QuestionService {
   /// Retorna exatamente [count] perguntas ou lança [QuestionServiceException].
