@@ -115,13 +115,15 @@ lib/
 - **Rotação:** na rodada `r` (contando a partir de 0), quem começa é o jogador `r % total`. Os
   outros seguem a ordem da lista do lobby, que pode ser reorganizada arrastando os nomes.
 - **Respostas e palpites inteiros:** o prompt instrui a IA a reformular perguntas cujo valor real
-  seria decimal ("aproximadamente, em centímetros…"). O schema pede `INTEGER` e a chamada traz
-  3 perguntas de reserva; itens com resposta decimal são descartados. O campo de palpite aceita
+  seria decimal ("aproximadamente, em centímetros…"). A chamada traz
+  5 perguntas de reserva; itens com resposta decimal são descartados. O campo de palpite aceita
   só inteiros (`1500` ou `1.500`).
 - **Números bloqueados:** um número já escolhido na rodada não pode ser repetido. A comparação
   é numérica, então `1500` e `1.500` contam como o mesmo número.
-- **Pontuação:** só valem palpites `<= resposta`. Ganha +1 quem tiver a menor diferença.
-  Empatados nesse melhor palpite ganham todos +1. Se todos estourarem, ninguém pontua.
+- **Pontuação:** só valem palpites `<= resposta`. Para respostas a partir de 100, o palpite
+  também precisa ser pelo menos 80% da resposta, arredondado para cima (resposta 5000 →
+  vale de 4000 a 5000; resposta 104 → de 84 a 104). Ganha +1 quem tiver a menor diferença.
+  Empatados nesse melhor palpite ganham todos +1. Se nenhum palpite valer, ninguém pontua.
   Quem pontua na rodada `r` (de 1 a 10) fica com `ultimaRodadaPontuada = r`.
 - **Desempate:** se houver empate na liderança, a 11ª pergunta é jogada só pelos empatados.
   Se ninguém pontuar nela, os critérios seguintes são, nesta ordem:

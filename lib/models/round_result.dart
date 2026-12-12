@@ -8,6 +8,7 @@ class GuessEntry {
     required this.guess,
     required this.isWinner,
     required this.busted,
+    this.tooLow = false,
   });
 
   final int playerIndex;
@@ -17,6 +18,12 @@ class GuessEntry {
 
   /// `true` se o palpite passou da resposta (palpite > resposta).
   final bool busted;
+
+  /// `true` se ficou abaixo do mínimo (80% da resposta, para respostas a
+  /// partir de 100).
+  final bool tooLow;
+
+  bool get valid => !busted && !tooLow;
 }
 
 /// Resultado de uma rodada, exibido no diálogo de revelação.
@@ -38,4 +45,7 @@ class RoundResult {
 
   List<GuessEntry> get winners => entries.where((e) => e.isWinner).toList();
   bool get allBusted => entries.every((e) => e.busted);
+
+  /// Nenhum palpite valeu (estourou ou ficou longe demais).
+  bool get nobodyScored => entries.every((e) => !e.valid);
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../logic/scoring.dart';
 import '../models/question.dart';
 import '../models/round_result.dart';
 import '../services/report_service.dart';
@@ -21,7 +22,7 @@ Future<void> showRoundResultDialog(BuildContext context, RoundResult result) {
     pageBuilder: (_, _, _) => Stack(
       children: [
         Center(child: RoundResultDialog(result: result)),
-        if (!result.allBusted) const Positioned.fill(child: Confetti()),
+        if (!result.nobodyScored) const Positioned.fill(child: Confetti()),
       ],
     ),
     transitionBuilder: (_, anim, _, child) => FadeTransition(
@@ -48,14 +49,16 @@ class RoundResultDialog extends StatelessWidget {
     final q = result.question;
     final winners = result.winners;
 
-    // Válidos do mais perto para o mais longe; estourados no fim.
+    // Válidos do mais perto para o mais longe; inválidos no fim, também do
+    // mais perto para o mais longe.
     final sorted = List.of(result.entries)
       ..sort((a, b) {
-        if (a.busted != b.busted) return a.busted ? 1 : -1;
-        return a.busted
-            ? a.guess.compareTo(b.guess)
-            : b.guess.compareTo(a.guess);
+        if (a.valid != b.valid) return a.valid ? -1 : 1;
+        final da = (q.resposta - a.guess).abs();
+        final db = (q.resposta - b.guess).abs();
+        return da.compareTo(db);
       });
+    final minGuess = minValidGuess(q.resposta);
 
     return Material(
       type: MaterialType.transparency,
@@ -110,6 +113,13 @@ class RoundResultDialog extends StatelessWidget {
                           style: AppText.label(12),
                         ),
                         _AnimatedAnswer(value: q.resposta, unit: q.unidade),
+                        if (minGuess != null)
+                          Text(
+                            'Valiam palpites de ${formatNumber(minGuess)} '
+                            'a ${formatNumber(q.resposta)}',
+                            textAlign: TextAlign.center,
+                            style: AppText.text(13, color: AppColors.textMuted),
+                          ),
                         if (q.curiosidade.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           GlassCard(
@@ -202,19 +212,27 @@ class _Verdict extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (result.allBusted) {
+    if (result.nobodyScored) {
       return GlassCard(
         accent: AppColors.danger,
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Text('💥', style: TextStyle(fontSize: 36)),
+            Text(
+              result.allBusted ? '💥' : '🥶',
+              style: const TextStyle(fontSize: 36),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Todo mundo estourou!', style: AppText.title(20)),
+                  Text(
+                    result.allBusted
+                        ? 'Todo mundo estourou!'
+                        : 'Ninguém acertou a faixa!',
+                    style: AppText.title(20),
+                  ),
                   Text(
                     'Ninguém pontua nesta rodada.',
                     style: AppText.text(14, color: AppColors.textMuted),
@@ -286,6 +304,8 @@ class _GuessRow extends StatelessWidget {
     final diff = (answer - e.guess).abs();
     final tag = e.busted
         ? 'estourou +${formatNumber(diff)}'
+        : e.tooLow
+        ? 'longe demais −${formatNumber(diff)}'
         : diff == 0
         ? 'na mosca! 🎯'
         : 'faltou ${formatNumber(diff)}';
@@ -315,7 +335,7 @@ class _GuessRow extends StatelessWidget {
                   tag,
                   style: AppText.text(
                     12,
-                    color: e.busted ? AppColors.danger : AppColors.textMuted,
+                    color: e.valid ? AppColors.textMuted : AppColors.danger,
                     weight: FontWeight.w700,
                   ),
                 ),
@@ -324,20 +344,23 @@ class _GuessRow extends StatelessWidget {
           ),
           Text(
             formatNumber(e.guess),
-            style:
-                AppText.title(
-                  20,
-                  color: e.busted ? AppColors.danger : AppColors.text,
-                  weight: FontWeight.w600,
-                ).copyWith(
-                  decoration: e.busted ? TextDecoration.lineThrough : null,
-                ),
+            style: AppText.title(
+              20,
+              color: e.valid ? AppColors.text : AppColors.danger,
+              weight: FontWeight.w600,
+            ).copyWith(decoration: e.valid ? null : TextDecoration.lineThrough),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 26,
             child: Text(
-              e.isWinner ? '🏆' : (e.busted ? '💥' : ''),
+              e.isWinner
+                  ? '🏆'
+                  : e.busted
+                  ? '💥'
+                  : e.tooLow
+                  ? '🥶'
+                  : '',
               style: const TextStyle(fontSize: 18),
             ),
           ),

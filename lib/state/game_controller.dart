@@ -208,6 +208,7 @@ class GameController extends ChangeNotifier {
             guess: entry.value,
             isWinner: outcome.winners.contains(entry.key),
             busted: scoring.isBusted(entry.value, answer),
+            tooLow: scoring.isTooLow(entry.value, answer),
           ),
       ],
     );

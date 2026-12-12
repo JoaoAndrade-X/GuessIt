@@ -158,7 +158,7 @@ class _TieBanner extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'Todos com ${game.players[tied.first].score} pontos. Só vocês '
-            'respondem a pergunta 11. Se todo mundo estourar, ganha quem '
+            'respondem a pergunta 11. Se ninguém pontuar, ganha quem '
             'pontuou mais recentemente.',
             textAlign: TextAlign.center,
             style: AppText.text(15, color: AppColors.textMuted),
@@ -190,10 +190,10 @@ class _ChampionBanner extends StatelessWidget {
         return 'Venceu a pergunta de desempate chegando mais perto sem estourar!';
       case ChampionDecision.lastScoredRound:
         final r = champs.first.ultimaRodadaPontuada;
-        return 'Todos estouraram no desempate. Venceu quem pontuou mais '
+        return 'Ninguém pontuou no desempate. Venceu quem pontuou mais '
             'recentemente${r == null ? '' : ' (rodada $r)'}.';
       case ChampionDecision.accumulatedDifference:
-        return 'Todos estouraram no desempate e a última rodada pontuada foi '
+        return 'Ninguém pontuou no desempate e a última rodada pontuada foi '
             'a mesma. Venceu pela menor diferença acumulada nas 10 rodadas.';
       case ChampionDecision.technicalDraw:
         return 'Empate técnico: igualdade em todos os critérios de desempate.';

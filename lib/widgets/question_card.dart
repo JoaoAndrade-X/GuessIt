@@ -56,6 +56,10 @@ class QuestionCard extends StatelessWidget {
                 '🎯 mais perto sem passar!',
                 style: AppText.text(14, color: AppColors.textMuted),
               ),
+              Text(
+                'Respostas de 100 pra cima: vale só até 20% abaixo.',
+                style: AppText.text(13, color: AppColors.textMuted),
+              ),
             ],
           ),
         ],

@@ -94,4 +94,40 @@ void main() {
       expect(r.decision, ChampionDecision.technicalDraw);
     });
   });
+
+  group('mínimo de 80% (respostas a partir de 100)', () {
+    test('limite calculado e arredondado para cima', () {
+      expect(minValidGuess(99), isNull);
+      expect(minValidGuess(100), 80);
+      expect(minValidGuess(200), 160);
+      expect(minValidGuess(104), 84);
+      expect(minValidGuess(5000), 4000);
+    });
+
+    test('80% exato vale; abaixo não', () {
+      expect(isValidGuess(80, 100), isTrue);
+      expect(isValidGuess(79, 100), isFalse);
+      expect(isTooLow(79, 100), isTrue);
+      expect(isValidGuess(100, 100), isTrue);
+      expect(isValidGuess(101, 100), isFalse);
+    });
+
+    test('respostas abaixo de 100 aceitam qualquer palpite baixo', () {
+      expect(isValidGuess(1, 99), isTrue);
+      expect(evaluateRound(answer: 50, guesses: {0: 1}).winners, [0]);
+    });
+
+    test('palpite longe demais não pontua, mesmo sendo o único válido', () {
+      final r = evaluateRound(answer: 5000, guesses: {0: 1000, 1: 5200});
+      expect(r.nobodyScored, isTrue);
+    });
+
+    test('vence o mais perto dentro da faixa', () {
+      final r = evaluateRound(
+        answer: 5000,
+        guesses: {0: 1000, 1: 4000, 2: 4500, 3: 5001},
+      );
+      expect(r.winners, [2]);
+    });
+  });
 }
